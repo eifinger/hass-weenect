@@ -10,13 +10,13 @@ import re
 from datetime import timedelta
 from typing import Any
 
-from aioweenect import AioWeenect
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .api import AioWeenect
 from .const import (
     CONF_PASSWORD,
     CONF_USERNAME,

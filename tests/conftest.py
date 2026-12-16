@@ -23,7 +23,7 @@ def auto_enable_custom_integrations(enable_custom_integrations):  # noqa: F841
 @pytest.fixture(name="bypass_get_trackers")
 def bypass_get_trackers_fixture():
     """Skip calls to get data from weenect."""
-    with patch("aioweenect.AioWeenect.get_trackers"):
+    with patch("custom_components.weenect.api.AioWeenect.get_trackers"):
         yield
 
 
@@ -32,7 +32,7 @@ def bypass_get_trackers_fixture():
 @pytest.fixture(name="bypass_login")
 def bypass_login_fixture():
     """Skip calls to login to weenect."""
-    with patch("aioweenect.AioWeenect.login"):
+    with patch("custom_components.weenect.api.AioWeenect.login"):
         yield
 
 
@@ -42,7 +42,7 @@ def bypass_login_fixture():
 def error_get_trackers_fixture():
     """Simulate error when retrieving data from weenect."""
     with patch(
-        "aioweenect.AioWeenect.get_trackers",
+        "custom_components.weenect.api.AioWeenect.get_trackers",
         side_effect=Exception("Dummy Exception Message"),
     ):
         yield
@@ -54,7 +54,7 @@ def error_get_trackers_fixture():
 def get_trackers_fixture():
     """Return static result when retrieving data from weenect."""
     with patch(
-        "aioweenect.AioWeenect.get_trackers",
+        "custom_components.weenect.api.AioWeenect.get_trackers",
         side_effect=AsyncMock(return_value=GET_RACKERS_RESPONSE),
     ):
         yield
@@ -66,7 +66,7 @@ def get_trackers_last_freq_mode_none_fixture():
     response = copy.deepcopy(GET_RACKERS_RESPONSE)
     response["items"][0]["last_freq_mode"] = None
     with patch(
-        "aioweenect.AioWeenect.get_trackers",
+        "custom_components.weenect.api.AioWeenect.get_trackers",
         side_effect=AsyncMock(return_value=response),
     ):
         yield
@@ -78,7 +78,7 @@ def get_trackers_last_message_none_fixture():
     response = copy.deepcopy(GET_RACKERS_RESPONSE)
     response["items"][0]["position"][0]["last_message"] = None
     with patch(
-        "aioweenect.AioWeenect.get_trackers",
+        "custom_components.weenect.api.AioWeenect.get_trackers",
         side_effect=AsyncMock(return_value=response),
     ):
         yield
@@ -90,7 +90,7 @@ def get_trackers_phone_call_available_minuend_missing_fixture():
     response = copy.deepcopy(GET_RACKERS_RESPONSE)
     del response["items"][0]["call_max_threshold"]
     with patch(
-        "aioweenect.AioWeenect.get_trackers",
+        "custom_components.weenect.api.AioWeenect.get_trackers",
         side_effect=AsyncMock(return_value=response),
     ):
         yield
@@ -102,7 +102,7 @@ def get_trackers_phone_call_available_subtrahend_missing_fixture():
     response = copy.deepcopy(GET_RACKERS_RESPONSE)
     del response["items"][0]["call_usage"]
     with patch(
-        "aioweenect.AioWeenect.get_trackers",
+        "custom_components.weenect.api.AioWeenect.get_trackers",
         side_effect=AsyncMock(return_value=response),
     ):
         yield
@@ -114,7 +114,7 @@ def get_trackers_not_a_pet_tracker_missing_fixture():
     response = copy.deepcopy(GET_RACKERS_RESPONSE)
     response["items"][0]["type"] = "familykid"
     with patch(
-        "aioweenect.AioWeenect.get_trackers",
+        "custom_components.weenect.api.AioWeenect.get_trackers",
         side_effect=AsyncMock(return_value=response),
     ):
         yield
@@ -126,7 +126,7 @@ def get_trackers_when_offline_missing_fixture():
     response = copy.deepcopy(GET_RACKERS_RESPONSE)
     response["items"][0]["position"][0]["is_online"] = False
     with patch(
-        "aioweenect.AioWeenect.get_trackers",
+        "custom_components.weenect.api.AioWeenect.get_trackers",
         side_effect=AsyncMock(return_value=response),
     ):
         yield

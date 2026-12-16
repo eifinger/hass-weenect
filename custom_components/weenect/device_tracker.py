@@ -123,7 +123,7 @@ class WeenectDeviceTracker(WeenectBaseEntity, TrackerEntity):
         tracker_id: str,
     ):
         super().__init__(coordinator, tracker_id)
-        if self.coordinator.data[self.id]["type"].startswith("pet"):
+        if self.coordinator.data[self.id]["type"].startswith(("pet", "animal")):
             self._attr_icon = "mdi:paw"
         else:
             self._attr_icon = "mdi:tag"

@@ -25,7 +25,7 @@ async def test_services(hass):
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
-    with patch("aioweenect.AioWeenect.set_update_interval") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.set_update_interval") as mock:
         await hass.services.async_call(
             DOMAIN,
             SERVICE_SET_UPDATE_INTERVAL,
@@ -35,7 +35,7 @@ async def test_services(hass):
         await hass.async_block_till_done()
         mock.assert_called_once()
 
-    with patch("aioweenect.AioWeenect.activate_super_live") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.activate_super_live") as mock:
         await hass.services.async_call(
             DOMAIN,
             SERVICE_ACTIVATE_SUPER_LIVE,
@@ -45,7 +45,7 @@ async def test_services(hass):
         await hass.async_block_till_done()
         mock.assert_called_once()
 
-    with patch("aioweenect.AioWeenect.refresh_location") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.refresh_location") as mock:
         await hass.services.async_call(
             DOMAIN,
             SERVICE_REFRESH_LOCATION,
@@ -55,12 +55,12 @@ async def test_services(hass):
         await hass.async_block_till_done()
         mock.assert_called_once()
 
-    with patch("aioweenect.AioWeenect.ring") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.ring") as mock:
         await hass.services.async_call(DOMAIN, SERVICE_RING, {ATTR_ENTITY_ID: "device_tracker.test"}, blocking=True)
         await hass.async_block_till_done()
         mock.assert_called_once()
 
-    with patch("aioweenect.AioWeenect.vibrate") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.vibrate") as mock:
         await hass.services.async_call(
             DOMAIN,
             SERVICE_VIBRATE,
