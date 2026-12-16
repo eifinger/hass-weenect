@@ -1,11 +1,5 @@
 # weenect
 
-> **Fork of [eifinger/hass-weenect](https://github.com/eifinger/hass-weenect) moved to the weenect API v5.**
-> The v4 API (`apiv4.weenect.com`) stopped answering on 2026-12-11 ([#400](https://github.com/eifinger/hass-weenect/issues/400)).
-> The client now lives in `custom_components/weenect/api.py` (no `aioweenect` dependency) and maps v5 data to the existing entities.
-> Differences: the *Update Rate* select now takes the v5 modes (`eco`, `smart`, `active`, `active_plus`); cell id, satellites,
-> speed, direction and PDOP are no longer provided by the API and stay empty; *Valid Signal* reflects the v5 `accuracy_state`.
-
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://github.com/custom-components/hacs)
