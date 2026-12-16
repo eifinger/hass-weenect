@@ -13,11 +13,12 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from custom_components.weenect.services import async_set_update_interval
 
+from .api import MODES
 from .const import DOMAIN, TRACKER_ADDED
 from .entity import WeenectEntity
 
-SELECT_OPTIONS = ["0S", "30S", "1M", "2M", "3M", "5M", "10M"]
-DEFAULT_SELECT_OPTION = "10M"
+SELECT_OPTIONS = MODES
+DEFAULT_SELECT_OPTION = "eco"
 
 SELECT_ENTITY_DESCRIPTIONS: tuple[SelectEntityDescription, ...] = (
     SelectEntityDescription(

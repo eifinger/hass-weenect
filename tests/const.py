@@ -208,7 +208,7 @@ GET_RACKERS_RESPONSE: dict[str, Any] = {
             },
             "last_change": None,
             "last_request": None,
-            "freq_mode": "10M",
+            "freq_mode": "eco",
             "last_freq_mode": "10M",
             "sensor_mode": "normal",
             "has_activity_tracking": False,

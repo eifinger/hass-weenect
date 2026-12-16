@@ -6,18 +6,15 @@ set_update_interval:
   fields:
     update_interval:
       required: true
-      example: "10M"
-      default: "10M"
+      example: "eco"
+      default: "eco"
       selector:
         select:
           options:
-            - "0S"
-            - "30S"
-            - "1M"
-            - "2M"
-            - "3M"
-            - "5M"
-            - "10M"
+            - "eco"
+            - "smart"
+            - "active"
+            - "active_plus"
 
 activate_super_live:
   target:

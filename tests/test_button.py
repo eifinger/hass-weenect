@@ -17,7 +17,7 @@ async def test_button(hass):
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
-    with patch("aioweenect.AioWeenect.activate_super_live") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.activate_super_live") as mock:
         await hass.services.async_call(
             "button",
             "press",
@@ -27,7 +27,7 @@ async def test_button(hass):
         await hass.async_block_till_done()
         mock.assert_called_once()
 
-    with patch("aioweenect.AioWeenect.refresh_location") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.refresh_location") as mock:
         await hass.services.async_call(
             "button",
             "press",
@@ -37,12 +37,12 @@ async def test_button(hass):
         await hass.async_block_till_done()
         mock.assert_called_once()
 
-    with patch("aioweenect.AioWeenect.ring") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.ring") as mock:
         await hass.services.async_call("button", "press", {"entity_id": "button.test_ring"}, blocking=True)
         await hass.async_block_till_done()
         mock.assert_called_once()
 
-    with patch("aioweenect.AioWeenect.vibrate") as mock:
+    with patch("custom_components.weenect.api.AioWeenect.vibrate") as mock:
         await hass.services.async_call("button", "press", {"entity_id": "button.test_vibrate"}, blocking=True)
         await hass.async_block_till_done()
         mock.assert_called_once()

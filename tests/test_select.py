@@ -17,4 +17,4 @@ async def test_select(hass):
 
     await hass.async_block_till_done()
 
-    assert hass.states.get("select.test_update_rate").state == "10M"
+    assert hass.states.get("select.test_update_rate").state == "eco"
