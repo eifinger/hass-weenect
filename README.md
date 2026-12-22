@@ -25,6 +25,14 @@ Platform | Description
 ![example][exampleimg]
 ![configuration][configurationimg]
 
+## Options
+
+Name | Description | Default
+-- | -- | --
+`Update Interval` | How often Home Assistant polls the weenect API, in seconds (30 to 3600). The weenect API answers `429 Too many requests` when it is polled too often, which makes the entities unavailable. After such an answer the integration waits 15 minutes before polling again. | `300`
+
+This is how often Home Assistant fetches data from weenect. How often the tracker itself reports its position is set with the `select` entity or the `weenect.set_update_interval` service.
+
 ## Services
 
 ### weenect.set_update_interval

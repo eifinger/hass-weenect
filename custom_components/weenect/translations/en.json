@@ -18,9 +18,12 @@
     },
     "options": {
         "step": {
-            "user": {
+            "init": {
                 "data": {
                     "update_rate": "Update Interval"
+                },
+                "data_description": {
+                    "update_rate": "How often Home Assistant asks weenect for new data, in seconds. The weenect API rejects requests that come too often (\"Too many requests\"), so keep this at a few minutes."
                 }
             }
         }
