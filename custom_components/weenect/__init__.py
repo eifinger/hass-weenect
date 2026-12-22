@@ -6,11 +6,11 @@ https://github.com/eifinger/hass-weenect
 
 # pyright: reportGeneralTypeIssues=false
 import logging
-import re
 from datetime import timedelta
 from typing import Any
 
 from aioweenect import AioWeenect
+from aioweenect.exceptions import WeenectError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -19,16 +19,18 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .const import (
     CONF_PASSWORD,
+    CONF_UPDATE_RATE,
     CONF_USERNAME,
+    DEFAULT_UPDATE_RATE,
     DOMAIN,
+    HTTP_TOO_MANY_REQUESTS,
     PLATFORMS,
+    RATE_LIMIT_BACKOFF,
     STARTUP_MESSAGE,
     TRACKER_ADDED,
 )
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
-
-DEFAULT_UPDATE_RATE = 30
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
@@ -59,11 +61,14 @@ class WeenectDataUpdateCoordinator(DataUpdateCoordinator):
 
     def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry, client: AioWeenect) -> None:
         """Initialize."""
+        self.default_update_interval = timedelta(
+            seconds=config_entry.options.get(CONF_UPDATE_RATE, DEFAULT_UPDATE_RATE)
+        )
         super().__init__(
             hass,
             _LOGGER,
             name=DOMAIN,
-            update_interval=timedelta(seconds=DEFAULT_UPDATE_RATE),
+            update_interval=self.default_update_interval,
         )
         self.client = client
         self.config_entry = config_entry
@@ -76,8 +81,6 @@ class WeenectDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Data received: %s", data)
             data = self.transform_data(data)
             self._detect_added_and_removed_trackers(data)
-            self._adjust_update_rate(data)
-            return data
         except Exception as exception:
             _LOGGER.debug(
                 "Failed to update weenect data: %s",
@@ -85,22 +88,25 @@ class WeenectDataUpdateCoordinator(DataUpdateCoordinator):
                 exc_info=True,
                 stack_info=True,
             )
+            if self.is_rate_limited(exception):
+                # Polling again at the normal rate would keep the account rate limited.
+                self.update_interval = max(self.default_update_interval, RATE_LIMIT_BACKOFF)
+                _LOGGER.debug("Rate limited by the weenect API, next update in %s", self.update_interval)
             raise UpdateFailed(exception) from exception
+        self.update_interval = self.default_update_interval
+        return data
 
     def _detect_added_and_removed_trackers(self, data: dict[str, Any]) -> None:
         """Detect if trackers were added or removed."""
         added = set(data.keys()) - set(self.data.keys())
         async_dispatcher_send(self.hass, f"{self.config_entry.entry_id}_{TRACKER_ADDED}", added)  # type: ignore
 
-    def _adjust_update_rate(self, data: dict[str, Any]) -> None:
-        """Set the update rate to the shortest update rate of all trackers."""
-        update_rate = timedelta(seconds=DEFAULT_UPDATE_RATE)
-        for tracker in data.values():
-            tracker_rate = self.parse_duration(tracker.get("last_freq_mode"))
-            if tracker_rate and tracker_rate < update_rate:
-                update_rate = tracker_rate
-        self.update_interval = update_rate
-        _LOGGER.debug("Setting update_interval to %s", update_rate)
+    @staticmethod
+    def is_rate_limited(exception: Exception) -> bool:
+        """Return True if the weenect API answered "429 Too many requests"."""
+        return (
+            isinstance(exception, WeenectError) and bool(exception.args) and exception.args[0] == HTTP_TOO_MANY_REQUESTS
+        )
 
     @staticmethod
     def transform_data(data: Any) -> dict[str, Any]:
@@ -109,21 +115,6 @@ class WeenectDataUpdateCoordinator(DataUpdateCoordinator):
         for tracker in data["items"]:
             result[str(tracker["id"])] = tracker
         return result
-
-    @staticmethod
-    def parse_duration(duration: str | None) -> timedelta | None:
-        """Parse a timedelta from a weenect duration."""
-        pattern = re.compile(r"^[0-9]+[SMH]$")
-
-        if duration is not None:
-            if pattern.match(duration) is not None:
-                if duration.endswith("S"):
-                    return timedelta(seconds=float(duration[:-1]))
-                if duration.endswith("M"):
-                    return timedelta(minutes=float(duration[:-1]))
-                if duration.endswith("H"):
-                    return timedelta(hours=float(duration[:-1]))
-        return None
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

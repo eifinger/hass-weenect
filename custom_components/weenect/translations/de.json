@@ -18,9 +18,12 @@
     },
     "options": {
         "step": {
-            "user": {
+            "init": {
                 "data": {
                     "update_rate": "Update Intervall"
+                },
+                "data_description": {
+                    "update_rate": "Wie oft Home Assistant neue Daten bei weenect abruft, in Sekunden. Die weenect API lehnt zu häufige Anfragen ab (\"Too many requests\"), daher sollte der Wert bei einigen Minuten liegen."
                 }
             }
         }
