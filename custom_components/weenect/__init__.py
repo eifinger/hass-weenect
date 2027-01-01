@@ -6,7 +6,6 @@ https://github.com/eifinger/hass-weenect
 
 # pyright: reportGeneralTypeIssues=false
 import logging
-import re
 from datetime import timedelta
 from typing import Any
 
@@ -72,9 +71,8 @@ class WeenectDataUpdateCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self) -> dict[str, Any]:
         """Update data via library."""
         try:
-            data = await self.client.get_trackers()
-            _LOGGER.debug("Data received: %s", data)
-            data = self.transform_data(data)
+            trackers = await self.client.get_trackers()
+            data = {str(tracker["id"]): tracker for tracker in trackers}
             self._detect_added_and_removed_trackers(data)
             self._adjust_update_rate(data)
             return data
@@ -96,34 +94,11 @@ class WeenectDataUpdateCoordinator(DataUpdateCoordinator):
         """Set the update rate to the shortest update rate of all trackers."""
         update_rate = timedelta(seconds=DEFAULT_UPDATE_RATE)
         for tracker in data.values():
-            tracker_rate = self.parse_duration(tracker.get("last_freq_mode"))
-            if tracker_rate and tracker_rate < update_rate:
-                update_rate = tracker_rate
+            seconds = tracker.get("last_freq_mode_sec")
+            if isinstance(seconds, int) and 0 < seconds < update_rate.total_seconds():
+                update_rate = timedelta(seconds=seconds)
         self.update_interval = update_rate
         _LOGGER.debug("Setting update_interval to %s", update_rate)
-
-    @staticmethod
-    def transform_data(data: Any) -> dict[str, Any]:
-        """Extract trackers from list and put them in a dict by tracker id."""
-        result = {}
-        for tracker in data["items"]:
-            result[str(tracker["id"])] = tracker
-        return result
-
-    @staticmethod
-    def parse_duration(duration: str | None) -> timedelta | None:
-        """Parse a timedelta from a weenect duration."""
-        pattern = re.compile(r"^[0-9]+[SMH]$")
-
-        if duration is not None:
-            if pattern.match(duration) is not None:
-                if duration.endswith("S"):
-                    return timedelta(seconds=float(duration[:-1]))
-                if duration.endswith("M"):
-                    return timedelta(minutes=float(duration[:-1]))
-                if duration.endswith("H"):
-                    return timedelta(hours=float(duration[:-1]))
-        return None
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

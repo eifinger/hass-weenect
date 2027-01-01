@@ -78,6 +78,19 @@ SENSOR_ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.SECONDS,
     ),
+    SensorEntityDescription(
+        name="Next Charge",
+        key="next_charge_at",
+        icon="mdi:currency-usd",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
+        name="SMS Available",
+        key="sms",
+        icon="mdi:message-processing",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
 )
 
 LOCATION_SENSOR_ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
@@ -118,25 +131,6 @@ LOCATION_SENSOR_ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     ),
 )
 
-SUBSCRIPTION_SENSOR_ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
-    SensorEntityDescription(
-        name="Next Charge",
-        key="next_charge_at",
-        icon="mdi:currency-usd",
-        device_class=SensorDeviceClass.TIMESTAMP,
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-)
-
-USER_SENSOR_ENTITY_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
-    SensorEntityDescription(
-        name="SMS Available",
-        key="sms",
-        icon="mdi:message-processing",
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-)
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -159,10 +153,6 @@ async def async_setup_entry(
                 sensors.append(WeenectSensor(coordinator, tracker_id, sensor_description))
             for location_sensor_description in LOCATION_SENSOR_ENTITY_DESCRIPTIONS:
                 sensors.append(WeenectLocationSensor(coordinator, tracker_id, location_sensor_description))
-            for subscription_sensor_description in SUBSCRIPTION_SENSOR_ENTITY_DESCRIPTIONS:
-                sensors.append(WeenectSubscriptionSensor(coordinator, tracker_id, subscription_sensor_description))
-            for user_sensor_description in USER_SENSOR_ENTITY_DESCRIPTIONS:
-                sensors.append(WeenectUserSensor(coordinator, tracker_id, user_sensor_description))
 
         async_add_entities(sensors, True)
 
@@ -181,12 +171,12 @@ class WeenectSensor(WeenectEntity, SensorEntity):
 
     def _get_call_available(self) -> int | None:
         """Return remaining call time."""
-        if "call_usage" in self.coordinator.data[self.id] and "call_max_threshold" in self.coordinator.data[self.id]:
-            return int(
-                self.coordinator.data[self.id]["call_max_threshold"] - self.coordinator.data[self.id]["call_usage"]
-            )
-        else:
+        tracker = self.coordinator.data[self.id]
+        usage = tracker.get("call_usage")
+        limit = tracker.get("call_max_threshold")
+        if usage is None or limit is None:
             return None
+        return int(limit - usage)
 
     @property
     def native_value(self) -> StateType | datetime:
@@ -194,14 +184,20 @@ class WeenectSensor(WeenectEntity, SensorEntity):
         if self.id in self.coordinator.data:
             if self.entity_description.key == "call_available":
                 return self._get_call_available()
-            value = self.coordinator.data[self.id][self.entity_description.key]
-            if self.device_class == str(SensorDeviceClass.TIMESTAMP):
-                if value:
-                    value = dt.parse_datetime(value)
-                    if value and value.tzinfo is None:
-                        value = value.replace(tzinfo=UTC)
-                    return value  # type: ignore
-            return value  # type: ignore
+            tracker = self.coordinator.data[self.id]
+            if self.entity_description.key == "last_freq_mode":
+                seconds = tracker.get("last_freq_mode_sec")
+                if not isinstance(seconds, int) or seconds < 0:
+                    return None
+                if seconds and seconds % 3600 == 0:
+                    return f"{seconds // 3600}H"
+                if seconds and seconds % 60 == 0:
+                    return f"{seconds // 60}M"
+                return f"{seconds}S"
+            if self.entity_description.key in ("next_charge_at", "expiration_date", "remaining_days"):
+                # The V5 tracker response does not include billing dates.
+                return None
+            return tracker.get(self.entity_description.key)  # type: ignore
         return None
 
 
@@ -211,65 +207,20 @@ class WeenectLocationSensor(WeenectSensor):
     @property
     def available(self) -> bool:
         """Return if entity is available."""
-        if self.entity_description.key in ["battery", "cellid", "gsm", "satellites"]:
-            return (
-                super().available
-                and bool(self.coordinator.data[self.id]["position"])
-                and bool(self.coordinator.data[self.id]["position"][0]["is_online"])
-            )
-        return super().available and bool(self.coordinator.data[self.id]["position"])
+        if self.entity_description.key == "last_message":
+            return super().available and bool(self.position)
+        return super().available and self.position.get("is_online") is True
 
     @property
-    def native_value(self) -> StateType:
-        """Return the state of the resources if it has been received yet."""
-        if self.id in self.coordinator.data:
-            if self.coordinator.data[self.id]["position"]:
-                value = self.coordinator.data[self.id]["position"][0][self.entity_description.key]
-                if self.device_class == str(SensorDeviceClass.TIMESTAMP):
-                    if value:
-                        value = dt.parse_datetime(value)
-                        if value and value.tzinfo is None:
-                            value = value.replace(tzinfo=UTC)
-                return value  # type: ignore
-        return None
-
-
-class WeenectSubscriptionSensor(WeenectSensor):
-    """weenect sensor for subscription information."""
-
-    @property
-    def available(self) -> bool:
-        """Return if entity is available."""
-        return super().available and bool(self.coordinator.data[self.id]["subscription"])
-
-    @property
-    def native_value(self) -> StateType:
-        """Return the state of the resources if it has been received yet."""
-        if self.id in self.coordinator.data:
-            if self.coordinator.data[self.id]["subscription"]:
-                value = self.coordinator.data[self.id]["subscription"][self.entity_description.key]
-                if self.device_class == str(SensorDeviceClass.TIMESTAMP):
-                    if value:
-                        value = dt.parse_datetime(value)
-                        if value and value.tzinfo is None:
-                            value = value.replace(tzinfo=UTC)
-                return value  # type: ignore
-        return None
-
-
-class WeenectUserSensor(WeenectSensor):
-    """weenect sensor for user information."""
-
-    @property
-    def available(self) -> bool:
-        """Return if entity is available."""
-        return super().available and bool(self.coordinator.data[self.id]["user"])
-
-    @property
-    def native_value(self) -> StateType:
-        """Return the state of the resources if it has been received yet."""
-        if self.id in self.coordinator.data:
-            if self.coordinator.data[self.id]["user"]:
-                value = self.coordinator.data[self.id]["user"][self.entity_description.key]
-                return value  # type: ignore
-        return None
+    def native_value(self) -> StateType | datetime:
+        """Return the reported position value without assuming units for raw GSM."""
+        key = self.entity_description.key
+        if key == "gsm":
+            return None
+        if key == "last_message":
+            value = self.position.get("server_date")
+            timestamp = dt.parse_datetime(value) if value else None
+            if timestamp and timestamp.tzinfo is None:
+                return timestamp.replace(tzinfo=UTC)
+            return timestamp
+        return self.position.get(key)

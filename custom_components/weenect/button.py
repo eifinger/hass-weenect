@@ -20,12 +20,7 @@ from .const import (
     TRACKER_ADDED,
 )
 from .entity import WeenectEntity
-from .services import (
-    async_activate_super_live,
-    async_refresh_location,
-    async_ring,
-    async_vibrate,
-)
+from .services import async_command, supports_command
 
 BUTTON_ENTITY_DESCRIPTIONS: tuple[ButtonEntityDescription, ...] = (
     ButtonEntityDescription(
@@ -50,6 +45,18 @@ BUTTON_ENTITY_DESCRIPTIONS: tuple[ButtonEntityDescription, ...] = (
         key=SERVICE_VIBRATE,
         name="Vibrate",
         icon="mdi:vibrate",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    ButtonEntityDescription(
+        key="blink_light",
+        name="Blink Light",
+        icon="mdi:flashlight",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    ButtonEntityDescription(
+        key="stop_super_live",
+        name="Stop Super Live",
+        icon="mdi:stop",
         entity_category=EntityCategory.CONFIG,
     ),
 )
@@ -98,13 +105,12 @@ class WeenectButton(WeenectEntity, ButtonEntity):
     ):
         super().__init__(coordinator, tracker_id, entity_description)
 
+    @property
+    def available(self) -> bool:
+        """Only enable commands advertised by the tracker."""
+        tracker = self.coordinator.data.get(self.id)
+        return super().available and tracker is not None and supports_command(tracker, self.entity_description.key)
+
     async def async_press(self) -> None:
         """Handle the button press."""
-        if self.entity_description.key == SERVICE_ACTIVATE_SUPER_LIVE:
-            await async_activate_super_live(self.hass, self.id)
-        if self.entity_description.key == SERVICE_REFRESH_LOCATION:
-            await async_refresh_location(self.hass, self.id)
-        if self.entity_description.key == SERVICE_RING:
-            await async_ring(self.hass, self.id)
-        if self.entity_description.key == SERVICE_VIBRATE:
-            await async_vibrate(self.hass, self.id)
+        await async_command(self.hass, self.id, self.entity_description.key)

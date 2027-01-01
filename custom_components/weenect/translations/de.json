@@ -27,12 +27,12 @@
     },
     "services": {
         "set_update_interval": {
-          "name": "Update Intervall setzen",
-          "description": "Ändert das Update Intervall des Trackers",
+          "name": "Update-Intervall setzen (nicht verfügbar)",
+          "description": "Ändere den Modus des Trackers in der Weenect-App.",
           "fields": {
             "update_interval": {
               "name": "Update Intervall",
-              "description": "\"0S\" schaltet das Tracking aus"
+              "description": "V5 unterstützt die bisherigen Intervalle nicht."
             },
             "entity_id": {
                 "name": "Entity",

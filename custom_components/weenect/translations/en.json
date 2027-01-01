@@ -27,12 +27,12 @@
     },
     "services": {
         "set_update_interval": {
-          "name": "Set Update Intervall",
-          "description": "Changes the rate in which the tracker updates its location",
+          "name": "Set Update Interval (unavailable)",
+          "description": "Use the Weenect app to change the tracker mode.",
           "fields": {
             "update_interval": {
               "name": "Update Interval",
-              "description": "\"0S\" disables tracking"
+              "description": "V5 does not accept legacy intervals."
             },
             "entity_id": {
                 "name": "Entity",

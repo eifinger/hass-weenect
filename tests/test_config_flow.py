@@ -64,13 +64,9 @@ async def test_already_configured(hass):
     assert result.get("reason") == "already_configured"
 
 
-# In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_trackers` mock instead of `bypass_get_trackers`
-# (note the function parameters) to raise an Exception during
-# validation of the input config.
-@pytest.mark.usefixtures("error_on_get_trackers")
-async def test_failed_config_flow(hass):
+async def test_failed_config_flow(hass, aioclient_mock):
     """Test a failed config flow due to credential validation failure."""
+    aioclient_mock.post("https://api.weenect.com/v5/auth/login", status=401)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
 
     assert result["type"] == data_entry_flow.FlowResultType.FORM
@@ -80,3 +76,4 @@ async def test_failed_config_flow(hass):
 
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["errors"] == {"base": "auth"}
+    assert aioclient_mock.call_count == 1

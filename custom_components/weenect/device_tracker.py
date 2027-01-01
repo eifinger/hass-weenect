@@ -12,11 +12,8 @@ from custom_components.weenect.services import (
     SERVICE_SCHEMA,
     SERVICE_SET_UPDATE_INTERVAL_SCHEMA,
     UPDATE_INTERVAL,
-    async_activate_super_live,
-    async_refresh_location,
-    async_ring,
+    async_command,
     async_set_update_interval,
-    async_vibrate,
 )
 
 from .const import (
@@ -73,14 +70,8 @@ async def async_setup_entry(
         for tracker_id in set(tracker_ids):
             if service_call.service == SERVICE_SET_UPDATE_INTERVAL:
                 await async_set_update_interval(hass, tracker_id, service_call.data[UPDATE_INTERVAL])
-            if service_call.service == SERVICE_ACTIVATE_SUPER_LIVE:
-                await async_activate_super_live(hass, tracker_id)
-            if service_call.service == SERVICE_REFRESH_LOCATION:
-                await async_refresh_location(hass, tracker_id)
-            if service_call.service == SERVICE_RING:
-                await async_ring(hass, tracker_id)
-            if service_call.service == SERVICE_VIBRATE:
-                await async_vibrate(hass, tracker_id)
+            else:
+                await async_command(hass, tracker_id, service_call.service)
 
     hass.services.async_register(
         DOMAIN,
@@ -123,35 +114,32 @@ class WeenectDeviceTracker(WeenectBaseEntity, TrackerEntity):
         tracker_id: str,
     ):
         super().__init__(coordinator, tracker_id)
-        if self.coordinator.data[self.id]["type"].startswith("pet"):
+        if (self.coordinator.data[self.id].get("type") or "").startswith(("pet", "animal")):
             self._attr_icon = "mdi:paw"
         else:
             self._attr_icon = "mdi:tag"
         self._attr_unique_id = tracker_id
-        self._attr_name = self.coordinator.data[self.id]["name"]
+        self._attr_name = self.tracker_name
 
     @property
     def available(self) -> bool:
         """Return if entity is available."""
         return (
             super().available
-            and bool(self.coordinator.data[self.id]["position"])
-            and bool(self.coordinator.data[self.id]["position"][0]["is_online"])
+            and self.position.get("is_online") is True
+            and self.latitude is not None
+            and self.longitude is not None
         )
 
     @property
     def latitude(self):
         """Return latitude value of the device."""
-        if self.id in self.coordinator.data:
-            if self.coordinator.data[self.id]["position"]:
-                return self.coordinator.data[self.id]["position"][0]["latitude"]
+        return self.position.get("latitude")
 
     @property
     def longitude(self):
         """Return longitude value of the device."""
-        if self.id in self.coordinator.data:
-            if self.coordinator.data[self.id]["position"]:
-                return self.coordinator.data[self.id]["position"][0]["longitude"]
+        return self.position.get("longitude")
 
     @property
     def source_type(self) -> SourceType:
@@ -164,19 +152,19 @@ class WeenectDeviceTracker(WeenectBaseEntity, TrackerEntity):
 
         Value in meters.
         """
-        if self.id in self.coordinator.data:
-            if self.coordinator.data[self.id]["position"]:
-                return self.coordinator.data[self.id]["position"][0]["radius"]
+        return self.position.get("radius")
 
     @property
     def extra_state_attributes(self):
         """Return device specific attributes."""
-        res = self._attr_extra_state_attributes
-
-        if self.id in self.coordinator.data:
-            if self.coordinator.data[self.id]["position"]:
-                res["speed"] = self.coordinator.data[self.id]["position"][0]["speed"]
-                res["course"] = self.coordinator.data[self.id]["position"][0]["direction"]
-                res["PDOP"] = self.coordinator.data[self.id]["position"][0]["pdop"]
-
-        return res
+        position = self.position
+        return {
+            **self._attr_extra_state_attributes,
+            "speed": position.get("speed"),
+            "course": position.get("direction"),
+            "PDOP": position.get("pdop"),
+            "tracker_date": position.get("tracker_date"),
+            "server_date": position.get("server_date"),
+            "accuracy_state": position.get("accuracy_state"),
+            "gsm_state": position.get("gsm_state"),
+        }

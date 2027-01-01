@@ -17,7 +17,6 @@ from .const import DOMAIN, TRACKER_ADDED
 from .entity import WeenectEntity
 
 SELECT_OPTIONS = ["0S", "30S", "1M", "2M", "3M", "5M", "10M"]
-DEFAULT_SELECT_OPTION = "10M"
 
 SELECT_ENTITY_DESCRIPTIONS: tuple[SelectEntityDescription, ...] = (
     SelectEntityDescription(
@@ -73,11 +72,14 @@ class WeenectSelect(WeenectEntity, SelectEntity):
         self._attr_options = SELECT_OPTIONS
 
     @property
-    def current_option(self) -> str:
-        """Return the selected entity option to represent the entity state."""
-        if self.id in self.coordinator.data:
-            return str(self.coordinator.data[self.id][self.entity_description.key])
-        return DEFAULT_SELECT_OPTION
+    def available(self) -> bool:
+        """Keep the existing entity ID until V5 supports interval changes."""
+        return False
+
+    @property
+    def current_option(self) -> None:
+        """The last reported interval is not a configured mode."""
+        return None
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""

@@ -13,7 +13,7 @@
     "aioweenect"
   ],
   "requirements": [
-    "aioweenect==1.1.7"
+    "aioweenect @ https://github.com/eifinger/aioweenect/archive/24cf3466a92624ed5d1253d101c351db43d4f9b3.zip"
   ],
   "version": "0.0.0"
 }

@@ -1,132 +1,81 @@
-"""Global fixtures for integration_blueprint integration."""
+"""Global fixtures for the Weenect integration."""
 
 import copy
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
-from tests.const import GET_RACKERS_RESPONSE
+from tests.const import GET_TRACKERS_RESPONSE
 
-pytest_plugins = "pytest_homeassistant_custom_component"  # pylint: disable=invalid-name
+pytest_plugins = "pytest_homeassistant_custom_component"
 
 
-# This fixture enables loading custom integrations in all tests.
-# Remove to enable selective use of this fixture
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):  # noqa: F841
+def auto_enable_custom_integrations(enable_custom_integrations):
     """Enable custom integration loading."""
     yield
 
 
-# This fixture, when used, will result in calls to get_trackers to return None. To have the call
-# return a value, we would add the `return_value=<VALUE_TO_RETURN>` parameter to the patch call.
-@pytest.fixture(name="bypass_get_trackers")
-def bypass_get_trackers_fixture():
-    """Skip calls to get data from weenect."""
-    with patch("aioweenect.AioWeenect.get_trackers"):
+@pytest.fixture
+def bypass_get_trackers():
+    """Return an account without trackers."""
+    with patch("aioweenect.AioWeenect.get_trackers", return_value=[]):
         yield
 
 
-# This fixture, when used, will result in calls to login to return None. To have the call
-# return a value, we would add the `return_value=<VALUE_TO_RETURN>` parameter to the patch call.
-@pytest.fixture(name="bypass_login")
-def bypass_login_fixture():
-    """Skip calls to login to weenect."""
+@pytest.fixture
+def bypass_login():
+    """Skip login to Weenect."""
     with patch("aioweenect.AioWeenect.login"):
         yield
 
 
-# In this fixture, we are forcing calls to get_trackers to raise an Exception. This is useful
-# for exception handling.
-@pytest.fixture(name="error_on_get_trackers")
-def error_get_trackers_fixture():
-    """Simulate error when retrieving data from weenect."""
-    with patch(
-        "aioweenect.AioWeenect.get_trackers",
-        side_effect=Exception("Dummy Exception Message"),
-    ):
+@pytest.fixture
+def error_on_get_trackers():
+    """Simulate an error retrieving trackers."""
+    with patch("aioweenect.AioWeenect.get_trackers", side_effect=Exception("Dummy Exception Message")):
         yield
 
 
-# In this fixture, we are forcing calls to get_trackers to return a static result.
-# This is useful to test the platforms.
-@pytest.fixture(name="get_trackers")
-def get_trackers_fixture():
-    """Return static result when retrieving data from weenect."""
-    with patch(
-        "aioweenect.AioWeenect.get_trackers",
-        side_effect=AsyncMock(return_value=GET_RACKERS_RESPONSE),
-    ):
-        yield
+@pytest.fixture
+def get_trackers():
+    """Provide a fresh V5 response for each test."""
+    response = copy.deepcopy(GET_TRACKERS_RESPONSE)
+    with patch("aioweenect.AioWeenect.get_trackers", return_value=response):
+        yield response
 
 
-@pytest.fixture(name="get_trackers_last_freq_mode_none")
-def get_trackers_last_freq_mode_none_fixture():
-    """Return static result when retrieving data from weenect."""
-    response = copy.deepcopy(GET_RACKERS_RESPONSE)
-    response["items"][0]["last_freq_mode"] = None
-    with patch(
-        "aioweenect.AioWeenect.get_trackers",
-        side_effect=AsyncMock(return_value=response),
-    ):
-        yield
+@pytest.fixture
+def get_trackers_last_freq_mode_none(get_trackers):
+    """Simulate a tracker without a reported interval."""
+    get_trackers[0]["last_freq_mode_sec"] = None
 
 
-@pytest.fixture(name="get_trackers_last_message_none")
-def get_trackers_last_message_none_fixture():
-    """Return statuc result when retrieving data from weenect."""
-    response = copy.deepcopy(GET_RACKERS_RESPONSE)
-    response["items"][0]["position"][0]["last_message"] = None
-    with patch(
-        "aioweenect.AioWeenect.get_trackers",
-        side_effect=AsyncMock(return_value=response),
-    ):
-        yield
+@pytest.fixture
+def get_trackers_last_message_none(get_trackers):
+    """Simulate missing server time."""
+    get_trackers[0]["position"]["server_date"] = None
 
 
-@pytest.fixture(name="get_trackers_phone_call_available_minuend_missing")
-def get_trackers_phone_call_available_minuend_missing_fixture():
-    """Return static result when retrieving data from weenect."""
-    response = copy.deepcopy(GET_RACKERS_RESPONSE)
-    del response["items"][0]["call_max_threshold"]
-    with patch(
-        "aioweenect.AioWeenect.get_trackers",
-        side_effect=AsyncMock(return_value=response),
-    ):
-        yield
+@pytest.fixture
+def get_trackers_phone_call_available_minuend_missing(get_trackers):
+    """Simulate a missing call limit."""
+    del get_trackers[0]["call_max_threshold"]
 
 
-@pytest.fixture(name="get_trackers_phone_call_available_subtrahend_missing")
-def get_trackers_phone_call_available_subtrahend_missing_fixture():
-    """Return static result when retrieving data from weenect."""
-    response = copy.deepcopy(GET_RACKERS_RESPONSE)
-    del response["items"][0]["call_usage"]
-    with patch(
-        "aioweenect.AioWeenect.get_trackers",
-        side_effect=AsyncMock(return_value=response),
-    ):
-        yield
+@pytest.fixture
+def get_trackers_phone_call_available_subtrahend_missing(get_trackers):
+    """Simulate missing call usage."""
+    del get_trackers[0]["call_usage"]
 
 
-@pytest.fixture(name="get_trackers_not_a_pet_tracker")
-def get_trackers_not_a_pet_tracker_missing_fixture():
-    """Return static result when retrieving data from weenect."""
-    response = copy.deepcopy(GET_RACKERS_RESPONSE)
-    response["items"][0]["type"] = "familykid"
-    with patch(
-        "aioweenect.AioWeenect.get_trackers",
-        side_effect=AsyncMock(return_value=response),
-    ):
-        yield
+@pytest.fixture
+def get_trackers_not_a_pet_tracker(get_trackers):
+    """Simulate a family tracker."""
+    get_trackers[0]["type"] = "familykid"
 
 
-@pytest.fixture(name="get_trackers_when_offline")
-def get_trackers_when_offline_missing_fixture():
-    """Return static result when retrieving data from weenect."""
-    response = copy.deepcopy(GET_RACKERS_RESPONSE)
-    response["items"][0]["position"][0]["is_online"] = False
-    with patch(
-        "aioweenect.AioWeenect.get_trackers",
-        side_effect=AsyncMock(return_value=response),
-    ):
-        yield
+@pytest.fixture
+def get_trackers_when_offline(get_trackers):
+    """Simulate an offline tracker."""
+    get_trackers[0]["position"]["is_online"] = False
