@@ -1,6 +1,9 @@
 """Test weenect setup process."""
 
+from datetime import timedelta
+
 import pytest
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.weenect import (
@@ -9,7 +12,7 @@ from custom_components.weenect import (
 )
 from custom_components.weenect.const import DOMAIN
 
-from .const import MOCK_CONFIG
+from .const import GET_TRACKERS_RESPONSE, MOCK_CONFIG
 
 
 # We can pass fixtures as defined in conftest.py to tell pytest to use the fixture
@@ -53,12 +56,39 @@ async def test_setup_entry_exception(hass, caplog):
 
 
 @pytest.mark.usefixtures("get_trackers_last_freq_mode_none")
-async def test_setup_entry_last_freq_mode_none(hass, caplog):
-    """Test ConfigEntryNotReady when last_freq_mode is None."""
+async def test_setup_entry_last_freq_mode_none(hass):
+    """Keep the default polling interval without a reported frequency."""
     config_entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
     config_entry.add_to_hass(hass)
 
     await hass.config_entries.async_setup(config_entry.entry_id)
 
     await hass.async_block_till_done()
-    assert "TypeError: expected string or bytes-like object" not in caplog.text
+    assert hass.data[DOMAIN][config_entry.entry_id].update_interval == timedelta(seconds=30)
+    assert hass.states.get("sensor.test_last_update_rate").state == "unknown"
+
+
+async def test_v5_account(hass, aioclient_mock):
+    """Exercise the library and HA together with a second tracker awaiting its first fix."""
+    aioclient_mock.post(
+        "https://api.weenect.com/v5/auth/login",
+        headers={"Content-Type": "application/json"},
+        json={"access_token": "test", "expires_in": 3600, "token_type": "Bearer"},
+    )
+    aioclient_mock.get(
+        "https://api.weenect.com/v5/user/trackers",
+        headers={"Content-Type": "application/json"},
+        json=[*GET_TRACKERS_RESPONSE, {"id": 42, "name": None, "position": None, "last_freq_mode_sec": 10}],
+    )
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.data[DOMAIN][entry.entry_id].update_interval == timedelta(seconds=10)
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("device_tracker", DOMAIN, "100000") == "device_tracker.test"
+    assert registry.async_get_entity_id("sensor", DOMAIN, "100000_battery") == "sensor.test_battery"
+    assert hass.states.get("sensor.test_battery").state == "95"
+    assert hass.states.get("device_tracker.weenect_42").state == "unavailable"
+    assert hass.states.get("sensor.weenect_42_last_update_rate").state == "10S"

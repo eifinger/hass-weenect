@@ -9,7 +9,7 @@ from tests.const import MOCK_CONFIG
 
 @pytest.mark.usefixtures("get_trackers")
 async def test_select(hass):
-    """Test that select works."""
+    """V5 does not accept the legacy interval options."""
     config_entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
     config_entry.add_to_hass(hass)
 
@@ -17,4 +17,4 @@ async def test_select(hass):
 
     await hass.async_block_till_done()
 
-    assert hass.states.get("select.test_update_rate").state == "10M"
+    assert hass.states.get("select.test_update_rate").state == "unavailable"

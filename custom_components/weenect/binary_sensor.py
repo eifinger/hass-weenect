@@ -74,18 +74,12 @@ class WeenectBinarySensor(WeenectEntity, BinarySensorEntity):
     @property
     def available(self) -> bool:
         """Return if entity is available."""
-        if self.entity_description.key in ["valid_signal"]:
-            return (
-                super().available
-                and bool(self.coordinator.data[self.id]["position"])
-                and bool(self.coordinator.data[self.id]["position"][0]["is_online"])
-            )
-        return super().available and bool(self.coordinator.data[self.id]["position"])
+        if self.entity_description.key == "valid_signal":
+            return super().available and self.position.get("is_online") is True
+        return super().available and bool(self.position)
 
     @property
     def is_on(self) -> bool | None:
         """Return True if the binary sensor is on."""
-        if self.id in self.coordinator.data:
-            if self.coordinator.data[self.id]["position"]:
-                return bool(self.coordinator.data[self.id]["position"][0][self.entity_description.key])
-        return None
+        value = self.position.get(self.entity_description.key)
+        return value if isinstance(value, bool) else None

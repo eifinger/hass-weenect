@@ -17,23 +17,16 @@ _Homeassistant Custom Component for [https://my.weenect.com/](https://my.weenect
 Platform | Description
 -- | --
 `binary_sensor` | Adds sensors to show the connection status of your trackers.
-`button` | Shortcuts to service. Activate Super Live Mode, Ring, Vibrate and Request a Location Update.
+`button` | Start or stop Super Live, ring, vibrate, blink the light or request a location update on supported trackers.
 `device_tracker` | Adds your trackers as device_trackers so they appear on the map.
-`select` | Select the update interval.
-`sensor` | Adds sensors like signal and battery strength of your trackers.
+`sensor` | Shows battery, last communication, last update rate, SMS and call usage when reported.
+
+Use the Weenect app to change tracking mode. The Update Rate selector is unavailable and `weenect.set_update_interval` returns an error. The last reported interval is read-only. Subscription dates, GSM strength in dB and other values missing from V5 show as unknown.
 
 ![example][exampleimg]
 ![configuration][configurationimg]
 
 ## Services
-
-### weenect.set_update_interval
-
-Set the tracker update interval.
-
-Name | Description | Example
--- | -- | --
-`update_interval` | `The GPS update interval. Possible values are 0S, 30S, 1M, 2M, 3M, 5M, 10M. 0S disables tracking. Battery life will be low for 30S and 1M, high for 2M and 3M and medium for 5M and 10M.` | `10M`
 
 ### weenect.activate_super_live
 
@@ -50,47 +43,6 @@ Let the tracker ring.
 ### weenect.vibrate
 
 Let the tracker vibrate.
-
-## Automations
-
-I have configured the following two automations to save battery on the tracker without having it to turn on/off by hand:
-
-```yaml
----
-automation:
-  - id: 743b7e7d-ffa8-4fa3-9c1c-62d9ada9ced8
-    alias: "Setze Nayas Tracker Updaterate auf 1M wenn wir unterwegs sind"
-    description: "Set Nayas tracker update rate to 1m when we are not at home"
-    mode: single
-    initial_state: true
-    trigger:
-      - platform: state
-        entity_id: input_boolean.is_home
-        from: "on"
-        to: "off"
-    action:
-      - service: weenect.set_update_interval
-        target:
-            entity_id: device_tracker.naya
-        data:
-          update_interval: "1M"
-  - id: 652b4b69-c951-4861-8b7d-3cbb15fc8b79
-    alias: "Setze Nayas Tracker Updaterate auf 0S wenn wir zu Hause sind"
-    description: "Set Nayas tracker update rate to 0s (disable tracking) when we are at home"
-    mode: single
-    initial_state: true
-    trigger:
-      - platform: state
-        entity_id: input_boolean.is_home
-        from: "off"
-        to: "on"
-    action:
-      - service: weenect.set_update_interval
-        target:
-          entity_id: device_tracker.naya
-        data:
-          update_interval: "0S"
-````
 
 <a href="https://www.buymeacoffee.com/eifinger" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/black_img.png" alt="Buy Me A Coffee" style="height: auto !important;width: auto !important;" ></a><br>
 

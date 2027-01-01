@@ -24,12 +24,15 @@ classifiers = [
 ]
 requires-python = ">=3.14.2"
 dependencies = [
-    "aioweenect==1.1.7",
+    "aioweenect @ https://github.com/eifinger/aioweenect/archive/24cf3466a92624ed5d1253d101c351db43d4f9b3.zip",
 ]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["custom_components/weenect"]
@@ -41,7 +44,9 @@ dev = [
     "prek>=0.3.0",
     "yamllint>=1.35.1",
     "ruff>=0.9.9",
-    "pytest-homeassistant-custom-component>=0.13.348",
+    "pytest-homeassistant-custom-component==0.13.348",
+    # Match Home Assistant 2026.7.4's Bluetooth test fixtures.
+    "habluetooth==6.26.5",
 ]
 
 [tool.ruff]
